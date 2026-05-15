@@ -1,0 +1,12 @@
+.squid-tournament-wrapper {
+  /* Typical Squid Game colors */
+  --sq-pink: #ff007f;
+  --sq-green: #00d28a;
+  --sq-dark: #111111;
+  
+  background-color: var(--sq-dark);
+  background-image: 
+    linear-gradient(rgba(255, 0, 127, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 0, 127, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
