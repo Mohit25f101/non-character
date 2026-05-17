@@ -4,9 +4,10 @@ import React, { useState } from 'react'
 import { QRScanner } from '@/components/squid/QRScanner'
 import { ROUND_ORDER, ROUND_LABELS } from '@/lib/constants'
 import { Check, X, RefreshCw } from 'lucide-react'
+import type { RoundType } from '@/lib/constants'
 
 export default function VolunteerRoundPage() {
-  const [selectedRound, setSelectedRound] = useState(ROUND_ORDER[0])
+  const [selectedRound, setSelectedRound] = useState<RoundType>('PRELIMINARY')
   const [player, setPlayer] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [updating, setUpdating] = useState(false)
@@ -95,7 +96,7 @@ export default function VolunteerRoundPage() {
           <label className="h-label mb-2">Active Round</label>
           <select
             value={selectedRound}
-            onChange={e => { setSelectedRound(e.target.value); setPlayer(null); setError('') }}
+            onChange={e => { setSelectedRound(e.target.value as RoundType); setPlayer(null); setError('') }}
             className="w-full border border-border bg-surface text-foreground rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer font-medium"
           >
             {ROUND_ORDER.map(r => (

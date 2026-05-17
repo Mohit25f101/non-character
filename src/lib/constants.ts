@@ -1,6 +1,6 @@
 import { RoundName } from '@prisma/client'
 
-export const ROUND_ORDER: RoundName[] = [
+export const ROUND_ORDER = [
   'PRELIMINARY',
   'RED_LIGHT_GREEN_LIGHT',
   'HITCH_HIKE',
@@ -8,9 +8,10 @@ export const ROUND_ORDER: RoundName[] = [
   'GLASS_BRIDGE',
   'THE_WRIGHT_WAY',
   'CHOCOLATE_CRUCIBLE',
-]
+] as const
 
-export const ROUND_LABELS: Record<RoundName, string> = {
+export type RoundType = typeof ROUND_ORDER[number]
+export const ROUND_LABELS: Record<RoundType, string> = {
   PRELIMINARY: 'Treasure Hunt',
   RED_LIGHT_GREEN_LIGHT: 'Red Light Green Light',
   HITCH_HIKE: 'Hitch Hike',

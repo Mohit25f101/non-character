@@ -55,7 +55,7 @@ export function playHeartbeat() {
     const now = ac.currentTime
 
     // Pure sine thud — NO distortion, NO noise click → smooth & clean
-    function thud(t: number, freq: number, peakGain: number) {
+    const thud = (t: number, freq: number, peakGain: number) => {
       // Primary sub-bass body — sine only
       const sub = ac.createOscillator()
       const subGain = ac.createGain()

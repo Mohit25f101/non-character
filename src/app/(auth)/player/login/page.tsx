@@ -1,8 +1,7 @@
+// src/app/(auth)/player/login/page.tsx
 'use client'
-
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 
 export default function PlayerLogin() {
   const [playerNumber, setPlayerNumber] = useState('')
@@ -11,86 +10,111 @@ export default function PlayerLogin() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
     setError('')
+
+    // ✅ Change from /^\d{3}$/ to allow 1-4 digits
+if (!/^\d{1,4}$/.test(playerNumber.trim())) {
+  setError('Enter a valid player number (1-4 digits)');
+  return;
+}
+    if (!pin.trim()) {
+      setError('PIN is required')
+      return
+    }
+
+    setLoading(true)
     try {
-      const formattedNumber = playerNumber.padStart(3, '0')
       const res = await fetch('/api/player/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ playerNumber: formattedNumber, pin })
+        body: JSON.stringify({
+          playerNumber: playerNumber.trim(),
+          pin: pin.trim(),
+        }),
       })
 
+      const data = await res.json()
+
       if (!res.ok) {
-        setError('Invalid player number or PIN')
-      } else {
-        router.push(`/player/${formattedNumber}`)
+        setError(data.error || 'Login failed')
+        return
       }
+
+      router.push(`/player/${playerNumber.trim()}/home`)
     } catch {
-      setError('System error. Please try again.')
+      setError('Connection error — try again')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-      <Link href="/" className="absolute top-6 left-6 text-sm text-muted-foreground hover:text-foreground transition-colors">
-        ← Back to portals
-      </Link>
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="text-center">
+          <h1 className="text-2xl font-black uppercase tracking-tighter text-white">
+            Player Login
+          </h1>
+          <p className="text-xs text-red-900/40 mt-2 uppercase tracking-widest">
+            Enter your number and PIN
+          </p>
+        </div>
 
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="text-xs font-bold uppercase tracking-widest text-red-900/60 block mb-2">
+              Player Number
+            </label>
+<input
+  type="text" 
+  inputMode="numeric"
+  maxLength={4} // ✅ Changed from 3 to 4
+  pattern="[0-9]{1,4}"
+  placeholder="e.g. 1555"
+  value={playerNumber}
+  onChange={e => setPlayerNumber(e.target.value.replace(/\D/g, ''))} // Strips letters/spaces
+  className="w-full bg-red-950/10 border border-red-900/30 text-white placeholder:text-red-900/30 rounded-sm px-4 py-3 text-lg font-mono tracking-widest focus:outline-none focus:border-red-500/50"
+  required
+/>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Player Portal</h1>
-          <p className="text-sm text-muted-foreground mt-1">Enter your player credentials</p>
-        </div>
 
-        <div className="h-card p-6">
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="h-label">Player Number</label>
-              <input 
-                type="text" 
-                value={playerNumber} 
-                onChange={e => setPlayerNumber(e.target.value.replace(/\D/g, '').slice(0, 3))} 
-                className="h-input" 
-                required 
-                placeholder="001" 
-              />
-            </div>
-            <div>
-              <label className="h-label">Access PIN</label>
-              <input 
-                type="password" 
-                value={pin} 
-                onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} 
-                className="h-input" 
-                required 
-                placeholder="••••" 
-              />
-              <p className="text-xs text-muted-foreground mt-1.5">
-                4-digit PIN is your padded player number (e.g., player 042 uses 0042).
-              </p>
-            </div>
+          <div>
+            <label className="text-xs font-bold uppercase tracking-widest text-red-900/60 block mb-2">
+              PIN
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="••••"
+              value={pin}
+              onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
+              className="w-full bg-red-950/10 border border-red-900/30
+                text-white placeholder:text-red-900/30 rounded-sm px-4 py-3
+                text-lg font-mono tracking-widest focus:outline-none
+                focus:border-red-500/50"
+              required
+            />
+          </div>
 
-            {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">
-                {error}
-              </div>
-            )}
+          {error && (
+            <p className="text-xs text-red-500 font-bold uppercase tracking-wider">
+              {error}
+            </p>
+          )}
 
-            <button type="submit" disabled={loading} className="h-btn w-full mt-2 !bg-orange-500 hover:!bg-orange-600">
-              {loading ? 'Authenticating...' : 'Sign in'}
-            </button>
-          </form>
-        </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 bg-red-600/20 border border-red-600
+              text-red-500 font-black uppercase tracking-widest text-sm
+              hover:bg-red-600/30 transition-colors disabled:opacity-40"
+          >
+            {loading ? 'Authenticating...' : 'Enter'}
+          </button>
+        </form>
       </div>
     </div>
   )

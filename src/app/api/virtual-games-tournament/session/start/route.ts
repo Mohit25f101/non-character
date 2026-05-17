@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@/lib/prisma'; //
+
+
 
 export async function POST(request: Request) {
   try {
@@ -15,12 +17,13 @@ export async function POST(request: Request) {
 
     // Create a new ACTIVE session
     const session = await prisma.gameSession.create({
-      data: {
-        playerName,
-        startedAt: new Date(),
-        status: 'ACTIVE',
-      },
-    });
+  data: {
+    playerId: body.playerId,     // <-- ADDED THIS
+    playerName: body.playerName,
+    gameType: body.gameType,     // <-- ADDED THIS
+    startedAt: new Date(),
+  }
+})
 
     return NextResponse.json({ sessionId: session.id }, { status: 200 });
   } catch (error) {

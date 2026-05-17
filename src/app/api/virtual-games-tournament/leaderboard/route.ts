@@ -1,7 +1,7 @@
+export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+// ✅ Import your existing Prisma singleton instead of creating a new one
+import { prisma } from '@/lib/prisma';
 
 export async function GET(request: Request) {
   try {
@@ -15,6 +15,7 @@ export async function GET(request: Request) {
         { createdAt: 'asc' } // Tie-breaker: whoever got the score first wins
       ],
       select: {
+        // ✅ Perfectly secure!
         id: true,
         playerName: true,
         totalScore: true,

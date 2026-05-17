@@ -23,6 +23,7 @@ model Player {
   qrToken      String?       @unique
   playerNumber String        @unique
   name         String?
+  pin          String?
   photoUrl     String?
   photoLocked  Boolean       @default(false)
   isRegistered Boolean       @default(false)
@@ -31,18 +32,28 @@ model Player {
   rounds       RoundStatus[]
   scans        Scan[]
   teamLogin    TeamLogin?
+  rank         Int?
+  xpRecord     PlayerXP?
+  gameSessions GameSession[]
+  gameLeaderboard  GameLeaderboard[]
+  achievements Achievement[]
+  @@index([isRegistered])
+  @@index([rank])
 }
 
 model RoundStatus {
-  id        String      @id @default(cuid())
-  playerId  String
-  round     RoundName
-  status    RoundResult @default(PENDING)
-  updatedAt DateTime    @updatedAt
-  updatedBy String?
-  player    Player      @relation(fields: [playerId], references: [id])
+  id         String      @id @default(cuid())
+  playerId   String
+  round      RoundName
+  status     RoundResult @default(PENDING)
+  updatedAt  DateTime    @updatedAt
+  updatedBy  String?
+  player     Player      @relation(fields: [playerId], references: [id])
+   survivedAt   DateTime?  // set when status → SURVIVED
 
   @@unique([playerId, round])
+  @@index([playerId, status])
+  @@index([status])
 }
 
 model Scan {
@@ -87,4 +98,65 @@ enum RoundResult {
   PENDING
   SURVIVED
   ELIMINATED
+}
+
+model PlayerXP {
+  id        String   @id @default(cuid())
+  playerId  String   @unique
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  updatedAt DateTime @updatedAt
+  player    Player   @relation(fields: [playerId], references: [id])
+
+  @@index([xp]) // critical for leaderboard ORDER BY
+}
+
+model Achievement {
+  id       String          @id @default(cuid())
+  playerId String
+  type     AchievementType
+  earnedAt DateTime        @default(now())
+  player   Player          @relation(fields: [playerId], references: [id])
+
+  @@unique([playerId, type])
+  @@index([playerId])
+}
+
+enum AchievementType {
+  FIRST_SCAN
+  SURVIVED_ROUND_1
+  SURVIVED_ROUND_3
+  SURVIVOR
+  FINALIST
+  CHAMPION
+  SPEED_DEMON
+}
+
+model GameSession {
+  id          String    @id @default(cuid())
+  playerId    String
+  playerName  String
+  gameType    String
+  status      String    @default("ACTIVE")   // ← add this
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  score       Int       @default(0)
+  player      Player    @relation(fields: [playerId], references: [id])
+
+  @@index([playerId])
+}
+
+model GameLeaderboard {
+  id          String   @id @default(cuid())
+  playerId    String
+  playerName  String
+  gameType    String
+  totalScore  Int      @default(0)
+  survived    Boolean  @default(false)    // <-- ADD THIS LINE
+  rank        Int?
+  createdAt   DateTime @default(now())
+  player      Player   @relation(fields: [playerId], references: [id])
+
+  @@index([gameType, totalScore])
+  @@index([playerId])
 }

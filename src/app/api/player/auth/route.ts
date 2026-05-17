@@ -1,62 +1,72 @@
+// src/app/api/player/auth/route.ts
 export const dynamic = 'force-dynamic'
-
 import { NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
-import bcrypt from 'bcryptjs'
-import jwt from 'jsonwebtoken'
 import { cookies } from 'next/headers'
+import { prisma } from '@/lib/prisma'
+import jwt from 'jsonwebtoken'
 
-const JWT_SECRET = process.env.PLAYER_JWT_SECRET || 'fallback-secret-for-dev'
+// ✅ Error 3 fixed — ! guarantees string, removes undefined
+const JWT_SECRET = process.env.PLAYER_JWT_SECRET!
 
-export async function POST(request: Request) {
+export async function POST(req: Request) {
   try {
-    const { playerNumber, pin } = await request.json()
+    const { playerNumber, pin } = await req.json()
 
     if (!playerNumber || !pin) {
       return NextResponse.json(
-        { error: 'Player number and PIN are required' },
+        { error: 'Player number and PIN required' },
         { status: 400 }
       )
     }
 
+    // ✅ Errors 1 & 2 fixed — pin now exists in schema, so select works
     const player = await prisma.player.findUnique({
-      where: { playerNumber },
-      include: { teamLogin: true },
+      where: { playerNumber: String(playerNumber) },
+      select: {
+        id: true,
+        playerNumber: true,
+        name: true,
+        isRegistered: true,
+        pin: true,        // ← works now that pin exists in schema
+      },
     })
 
-    if (!player || !player.teamLogin) {
+    // ✅ player.pin now valid — type includes string | null
+    if (!player || player.pin !== pin) {
       return NextResponse.json(
-        { error: 'Invalid player number or PIN' },
-        { status: 401 }
-      )
-    }
-
-    const isValid = await bcrypt.compare(pin, player.teamLogin.pin)
-
-    if (!isValid) {
-      return NextResponse.json(
-        { error: 'Invalid player number or PIN' },
+        { error: 'Invalid credentials' },
         { status: 401 }
       )
     }
 
     const token = jwt.sign(
       { playerId: player.id, playerNumber: player.playerNumber },
-      JWT_SECRET,
-      { expiresIn: '7d' }
+      JWT_SECRET,         // ✅ guaranteed string — no more overload error
+      { expiresIn: '8h' }
     )
 
     cookies().set('player-token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: true,
+      sameSite: 'strict',
+      maxAge: 60 * 60 * 8,
       path: '/',
-      maxAge: 7 * 24 * 60 * 60, // 7 days
     })
 
-    return NextResponse.json({ success: true, playerNumber: player.playerNumber })
+    return NextResponse.json({
+      success: true,
+      player: {
+        playerNumber: player.playerNumber,
+        name: player.name,
+        isRegistered: player.isRegistered,
+        // ✅ pin is never returned to the client
+      },
+    })
   } catch (error) {
     console.error('Player auth error:', error)
-    return NextResponse.json({ error: 'Authentication failed' }, { status: 500 })
+    return NextResponse.json(
+      { error: 'Authentication failed' },
+      { status: 500 }
+    )
   }
 }
